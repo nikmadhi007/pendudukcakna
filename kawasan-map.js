@@ -38,7 +38,7 @@ async function startMap() {
       if(!options){options=document.createElement('optgroup');options.id='group-'+info.code_dun;options.label=info.dun;select.append(options)}
       options.append(new Option(info.dm,info.code_dm));
       layer.bindTooltip(info.dm+' · '+info.dun,{sticky:true});
-      layer.on('click',event=>choose(layer,event.latlng,false));
+      layer.on('click',event=>{if(filing){L.DomEvent.stopPropagation(event);place(layer,event.latlng)}else choose(layer,event.latlng,false)});
     }}).addTo(map);
     function reset(){
       if(selected) group.resetStyle(selected);
@@ -51,7 +51,54 @@ async function startMap() {
     document.querySelector('#reset-view').onclick=reset;
     document.querySelector('#show-overlay').onchange=e=>{if(e.target.checked)group.addTo(map);else group.remove()};
     select.addEventListener('change',()=>{document.querySelector('#show-overlay').checked=true;group.addTo(map)});
-    reset();
+    const byId=id=>document.getElementById(id);
+    const form=byId('concern-form'), toggle=byId('concern-toggle'), recipient=byId('recipient');
+    let filing=false, marker, locationInfo;
+    function clearPin(){
+      if(marker) marker.remove();
+      marker=null; locationInfo=null;
+      byId('send-options').disabled=true;
+      byId('pin-info').textContent='Zum masuk dan sentuh lokasi kejadian dalam sempadan berwarna.';
+    }
+    toggle.onclick=()=>{
+      filing=!filing;
+      toggle.textContent=filing?'Keluar daripada mod aduan':'Failkan aduan';
+      toggle.setAttribute('aria-pressed',String(filing));form.hidden=!filing;
+      select.disabled=filing;byId('show-overlay').disabled=filing;byId('reset-view').disabled=filing;
+      mapHost.style.cursor=filing?'crosshair':'';
+      clearPin();
+      if(filing){group.addTo(map);byId('show-overlay').checked=true;map.scrollWheelZoom.enable();mapHost.scrollIntoView({block:'center'})}
+      else map.scrollWheelZoom.disable();
+    };
+    function place(layer,point){
+      choose(layer,point,false);
+      if(marker)marker.remove();
+      marker=L.circleMarker(point,{radius:7,color:'white',weight:3,fillColor:'#b51e39',fillOpacity:1,interactive:false}).addTo(map);
+      const info=layer.feature.properties;
+      locationInfo=info.dm+' · '+info.dun+'\nhttps://www.google.com/maps/search/?api=1&query='+point.lat.toFixed(6)+','+point.lng.toFixed(6);
+      byId('pin-info').textContent=info.dm+' · '+info.dun+' · '+point.lat.toFixed(6)+', '+point.lng.toFixed(6)+' · Sentuh semula untuk ubah pin.';
+      recipient.replaceChildren(new Option('Pilih mukim selepas mengesahkan lokasi',''));
+      for(const row of document.querySelectorAll('#dun-'+info.code_dun.slice(-2)+' tbody tr')){
+        const number=row.querySelector('a[href^="tel:"]').href.replace(/\D/g,'');
+        recipient.add(new Option(row.cells[0].textContent+' — '+row.cells[1].textContent,number));
+      }
+      byId('send-options').disabled=false;
+    }
+    map.on('click',()=>{if(filing){clearPin();byId('pin-info').textContent='Lokasi di luar kawasan liputan. Pilih lokasi dalam sempadan berwarna.'}});
+    form.onsubmit=e=>{
+      e.preventDefault();if(!locationInfo)return;
+      const category=byId('concern-category').value;
+      const body=category+'\n'+locationInfo+'\n\n'+byId('concern-details').value.trim();
+      if(e.submitter?.value==='private'){
+        if(!recipient.value){recipient.focus();recipient.setCustomValidity('Pilih mukim penerima terlebih dahulu.');recipient.reportValidity();recipient.setCustomValidity('');return}
+        window.open('https://wa.me/'+recipient.value+'?text='+encodeURIComponent(body),'_blank','noopener');
+      }else{
+        const url=new URL('https://github.com/nikmadhi007/pendudukcakna/issues/new');
+        url.searchParams.set('title',category+' — '+select.selectedOptions[0].textContent);
+        url.searchParams.set('body',body);window.open(url,'_blank','noopener');
+      }
+    };
+    reset();if(location.hash==='#file-concern'&&!filing)toggle.click();
   } catch {
     message.textContent='Sempadan terperinci gagal dimuatkan. Lihat peta ringkas di bawah atau muat semula halaman.';
   }
