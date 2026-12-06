@@ -1,0 +1,32 @@
+name: Laporan komuniti
+description: Laporkan keadaan sekitar Pengkalan Chepa, Kota Bharu, Kelantan.
+body:
+  - type: dropdown
+    id: kategori
+    attributes:
+      label: Kategori
+      options:
+        - Jalan raya
+        - Landskap
+        - Kebersihan
+        - Kebimbangan penduduk
+        - Lain-lain
+    validations:
+      required: true
+  - type: input
+    id: lokasi
+    attributes:
+      label: Lokasi
+      placeholder: Nama jalan, kampung atau mercu tanda berhampiran
+    validations:
+      required: true
+  - type: textarea
+    id: keadaan
+    attributes:
+      label: Keadaan semasa dan gambar
+      description: Nyatakan tarikh pemerhatian dan keadaan di lokasi. Lampirkan gambar jika ada.
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: Laporan ini boleh dilihat umum. Penduduk boleh menambah komen dan gambar susulan. Untuk tindakan rasmi, kongsikan pautan laporan melalui saluran aduan pihak berkuasa dan catat nombor rujukan dalam komen.
